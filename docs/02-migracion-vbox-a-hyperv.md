@@ -1,70 +1,84 @@
-02. Migración V2V de VirtualBox a Hyper-V (Active Directory, DNS, DHCP y Cliente)
+# 02. Migración V2V de VirtualBox a Hyper-V (Active Directory, DNS, DHCP y cliente)
 
+[⬅️ Volver al README](../README.md)
 
-📋 Objetivo
+## 📋 Objetivo
 
-Migrar las máquinas virtuales críticas del entorno Windows (SRV-AD01 con Windows Server 2022 ADDS/DNS/DHCP y CLIENTE-W10 con Windows 10 Pro) desde Oracle VirtualBox (en el nodo antiguo con HDD) hacia Microsoft Hyper-V (en el ThinkPad con SSD NVMe), preservando la integridad del dominio ad.lab.test y los servicios de red sin reinstalaciones.
+Migrar las máquinas virtuales del entorno Windows (`SRV-AD01`, con Windows Server 2022 y AD DS/DNS/DHCP, y `CLIENTE-W10`, con Windows 10 Pro) desde Oracle VirtualBox (equipo antiguo con HDD) a Microsoft Hyper-V (ThinkPad con SSD NVMe), conservando el dominio `ad.lab.test` y los servicios de red sin reinstalar.
 
-🧹 1. Preparación de las VMs de Origen (VirtualBox)
+## 🧹 1. Preparación de las VM de origen (VirtualBox)
 
-Antes de exportar los discos virtuales, se ejecutaron las siguientes tareas de saneamiento en cada máquina virtual:
-1. Consolidación de disco: Eliminación de todas las instantáneas (Snapshots) para fusionar los discos diferenciales en un único archivo base .vdi íntegro.
-2. Limpieza de controladores: Desinstalación de Oracle VM VirtualBox Guest Additions desde el sistema operativo invitado y expulsión de la imagen ISO óptica para prevenir conflictos de controladores de almacenamiento/vídeo al arrancar bajo el hipervisor de Microsoft.
-3. Apagado limpio: Apagado completo (Shutdown) de las VMs evitando estados guardados (Saved State).
-4. Auditoría de firmware: Se verificó que ambas máquinas utilizaban arranque clásico BIOS/MBR (casilla EFI desmarcada en VirtualBox), requisito determinante para crearlas como Generación 1 en Hyper-V.
+Antes de exportar los discos virtuales, se hizo lo siguiente en cada máquina:
 
-🔄 2. Conversión de Discos Virtuales en Dos Etapas (VDI → VHD → VHDX)
+1. **Consolidación de disco:** eliminación de todas las instantáneas para fusionar los discos diferenciales en un único `.vdi`.
+2. **Limpieza de controladores:** desinstalación de VirtualBox Guest Additions y expulsión de la ISO, para evitar conflictos de controladores en el nuevo hipervisor.
+3. **Apagado limpio:** apagado completo, sin estados guardados.
+4. **Revisión del firmware:** ambas usaban arranque BIOS/MBR (casilla EFI desmarcada), por lo que se crearon como **Generación 1** en Hyper-V.
 
+## 🔄 2. Conversión de discos en dos etapas (VDI → VHD → VHDX)
 
-Justificación técnica del formato .vhdx
+### Por qué `.vhdx`
 
-Se descartó mantener los discos en formato heredado .vhd y se optó por convertirlos al formato moderno .vhdx debido a:
-• Resiliencia ante fallos: Incorpora journaling de metadatos que evita la corrupción de la base de datos de Active Directory (NTDS.dit) ante apagados inesperados.
-• Rendimiento en SSD NVMe: Alineación nativa de sectores lógicos de 4 KB.
-• Compatibilidad: Soportado de forma nativa por máquinas virtuales de Generación 1 en Hyper-V.
+- **Resiliencia:** registra los cambios de metadatos, lo que reduce el riesgo de corrupción del disco ante apagados inesperados.
+- **Rendimiento:** mejor alineación en discos con sectores físicos de 4 KB.
+- **Compatibilidad:** admitido por las máquinas virtuales de Generación 1.
 
-Etapa 1: Exportación de .vdi a .vhd (Host Origen - VirtualBox)
+### Etapa 1: exportación de `.vdi` a `.vhd` (equipo de origen)
 
-cmd
-"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" clonemedium "C:\Users\Usuario\VirtualBox VMs\Windows-Server2022\Windows-Server2022.vdi" "C:\Migracion\Windows-Server2022.vhd" --format VHD
+```cmd
+"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" clonemedium "C:\Users\Usuario\VirtualBox VMs\Windows-Server2022\Windows-Server2022.vdi" "C:\Migracion\SRV-AD01.vhd" --format VHD
 
 "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" clonemedium "C:\Users\Usuario\VirtualBox VMs\WINDOWS10-PC\WINDOWS10-PC.vdi" "C:\Migracion\WINDOWS10-PC.vhd" --format VHD
-Usa el código con precaución.
+```
 
-Etapa 2: Conversión final de .vhd a .vhdx (Host Destino - Hyper-V)
+![Error al clonar a VHDX y conversión correcta a VHD con VBoxManage](../assets/04-vboxmanage-convert-vhd.png)
 
-Tras transferir los archivos .vhd por red local (SMB) al almacenamiento NVMe del ThinkPad (C:\HyperV-VMs), se ejecutó la conversión nativa mediante el módulo de Hyper-V en PowerShell:
-powershell
-Convert-VHD -Path "C:\HyperV-VMs\Windows-Server2022.vhd" -DestinationPath "C:\HyperV-VMs\Windows-Server2022.vhdx" -VHDType Dynamic
+### Etapa 2: conversión de `.vhd` a `.vhdx` (equipo de destino)
+
+Tras copiar los `.vhd` por la red local (SMB) al SSD del ThinkPad (`C:\HyperV-VMs`), se convirtieron con el módulo de Hyper-V:
+
+```powershell
+Convert-VHD -Path "C:\HyperV-VMs\SRV-AD01.vhd" -DestinationPath "C:\HyperV-VMs\SRV-AD01.vhdx" -VHDType Dynamic
 
 Convert-VHD -Path "C:\HyperV-VMs\WINDOWS10-PC.vhd" -DestinationPath "C:\HyperV-VMs\WINDOWS10-PC.vhdx" -VHDType Dynamic
-Usa el código con precaución.
+```
 
-🖥️ 3. Despliegue en Hyper-V y Ajustes Post-Migración (ADDS / DNS / DHCP)
+## 🖥️ 3. Despliegue en Hyper-V y ajustes posteriores
 
-• Configuración de VMs: Creación de VMs Generación 1 con 4 GB de RAM dinámica y 2 vCPUs cada una, conectadas al conmutador Lab-NAT-Switch.
-• Consolidación de red en SRV-AD01: Se eliminó el adaptador fantasma antiguo de VirtualBox y se asignó la IP fija 192.168.50.10, puerta de enlace 192.168.50.1 y DNS 127.0.0.1.
-• Saneamiento de DNS: Se eliminaron registros A huérfanos antiguos y se forzó el re-registro limpio de registros SRV de Active Directory:powershell
+**Máquinas virtuales:** Generación 1, 4 GB de RAM dinámica y 2 vCPU cada una, conectadas a `Lab-NAT-Switch`.
+
+![Las dos máquinas virtuales en ejecución en Hyper-V](../assets/05-hyperv-convert-vhd.png)
+
+**Red de `SRV-AD01`:** se eliminó el adaptador antiguo de VirtualBox y se asignó la IP fija `192.168.50.10`, puerta de enlace `192.168.50.1` y DNS `127.0.0.1`.
+
+**Limpieza de DNS:** se eliminó el registro A huérfano y se forzó el registro de los registros SRV de Active Directory:
+
+```powershell
 Remove-DnsServerResourceRecord -ZoneName "ad.lab.test" -RRType "A" -Name "@" -RecordData "198.168.50.10" -Force -ErrorAction SilentlyContinue
 ipconfig /registerdns
 nltest /dsregdns
-Usa el código con precaución.
-• Actualización del servidor DHCP: Se actualizó la Opción 003 (Enrutador) del ámbito 192.168.50.0 para que todos los clientes DHCP reciban automáticamente la puerta de enlace WinNAT (192.168.50.1) y tengan salida a internet:powershell
+```
+
+**Servidor DHCP:** se configuró la opción 003 (Router) del ámbito `192.168.50.0` para que los clientes reciban la puerta de enlace de WinNAT:
+
+```powershell
 Set-DhcpServerv4OptionValue -ScopeId 192.168.50.0 -Router 192.168.50.1
-Usa el código con precaución.
-• Verificación de relación de confianza: En CLIENTE-W10 (IP 192.168.50.100 vía DHCP) se validó el canal seguro con el controlador de dominio mediante nltest /sc_verify:ad.lab.test.
+```
 
-🛠️ 4. Troubleshooting (Incidencias Resueltas)
+**Verificación en `CLIENTE-W10`:** concesión DHCP (`192.168.50.100`), resolución DNS y canal seguro con el controlador de dominio (`nltest /sc_verify:ad.lab.test`).
 
+![Verificación de DHCP, DNS y canal seguro en CLIENTE-W10](../assets/06-ad-dhcp-verification.png)
 
-Incidencia 01: Error VERR_INVALID_PARAMETER al clonar directamente a .vhdx con VBoxManage
+## 🛠️ 4. Incidencias resueltas
 
-• Síntoma: Al intentar convertir directamente .vdi a .vhdx mediante VBoxManage clonemedium ... --format VHDX, la herramienta devolvió: VD: backend 'VHDX' cannot create base images (VERR_INVALID_PARAMETER).
-• Diagnóstico: El CLI de Oracle VirtualBox soporta lectura de .vhdx, pero no implementa la creación de imágenes base nuevas en dicho formato.
-• Solución: Conversión nativa en dos etapas: exportación intermedia a .vhd con VBoxManage y conversión final a .vhdx dinámico con Convert-VHD en Hyper-V.
+### Incidencia 01: error VERR_INVALID_PARAMETER al clonar directamente a `.vhdx`
 
-Incidencia 02: Clientes DHCP sin puerta de enlace tras migrar a arquitectura WinNAT
+- **Síntoma:** `VBoxManage clonemedium ... --format VHDX` devolvió `VD: backend 'VHDX' cannot create base images (VERR_INVALID_PARAMETER)`.
+- **Diagnóstico:** VirtualBox puede leer `.vhdx`, pero no crear imágenes base en ese formato.
+- **Solución:** exportar a `.vhd` con VBoxManage y convertir después a `.vhdx` dinámico con `Convert-VHD`.
 
-• Síntoma: Tras reenlazar el servicio DHCP en SRV-AD01 al nuevo adaptador virtual de Hyper-V, CLIENTE-W10 recibía IP (192.168.50.100) y DNS (192.168.50.10), pero carecía de puerta de enlace predeterminada y salida a internet.
-• Diagnóstico: En el diseño anterior de VirtualBox con doble tarjeta, el tráfico externo salía por un segundo adaptador NAT independiente, por lo que el ámbito DHCP no distribuía la Opción 003 Router.
-• Solución: Se configuró la Opción 003 Router apuntando a 192.168.50.1 mediante Set-DhcpServerv4OptionValue y se renovó la concesión en el cliente (ipconfig /renew).
+### Incidencia 02: clientes DHCP sin puerta de enlace tras migrar a WinNAT
+
+- **Síntoma:** `CLIENTE-W10` recibía IP (`192.168.50.100`) y DNS (`192.168.50.10`), pero no puerta de enlace ni salida a internet.
+- **Diagnóstico:** en VirtualBox, el tráfico externo salía por un segundo adaptador NAT, así que el ámbito DHCP no distribuía la opción 003.
+- **Solución:** configurar la opción 003 con `192.168.50.1` mediante `Set-DhcpServerv4OptionValue` y renovar la concesión (`ipconfig /renew`).
