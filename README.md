@@ -4,8 +4,8 @@
 ![Hyper-V](https://img.shields.io/badge/Hyper--V-Tipo%201-5C2D91)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-Server-E95420?logo=ubuntu&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![PowerShell](https://img.shields.io/badge/PowerShell-scripts-5391FE)
-![Bash](https://img.shields.io/badge/Bash-scripts-4EAA25?logo=gnubash&logoColor=white)
+![PowerShell](https://img.shields.io/badge/PowerShell-CLI-5391FE)
+![Bash](https://img.shields.io/badge/Bash-CLI-4EAA25?logo=gnubash&logoColor=white)
 
 ## 📋 Resumen del proyecto
 
@@ -56,14 +56,7 @@ flowchart TB
 ```text
 ├── docs/
 │   ├── 01-infraestructura-y-red-hyperv.md   # Auditoría de hardware, Hyper-V y red WinNAT
-│   ├── 02-migracion-vbox-a-hyperv.md        # Migración V2V (VDI → VHD → VHDX), AD DS y DHCP
-│   └── 03-ubuntu-docker-monitoring.md       # Instalación en el Nodo 02 y stack Docker (pendiente)
-├── docker/
-│   ├── docker-compose.yml                   # Definición de servicios (sanitizado)
-│   └── .env.example                         # Plantilla de variables de entorno
-├── scripts/
-│   ├── Backup-HyperVMs.ps1                  # Copia de seguridad de VM con PowerShell
-│   └── server-healthcheck.sh                # Comprobación del estado de los contenedores
+│   └── 02-migracion-vbox-a-hyperv.md        # Migración V2V (VDI → VHD → VHDX), AD DS y DHCP
 └── assets/                                  # Capturas y evidencias del despliegue
 ```
 
@@ -89,7 +82,6 @@ El proceso, con comandos y capturas, está documentado paso a paso:
 
 ## 📫 Contacto
 
-Si eres reclutador o responsable técnico y quieres comentar esta arquitectura u oportunidades profesionales en España, puedes escribirme:
+Si eres reclutador o responsable técnico y quieres comentar esta arquitectura u oportunidades profesionales en España, puedes escribirme por LinkedIn:
 
-- **LinkedIn:** [Tu perfil](https://www.linkedin.com/in/TU-USUARIO)
-- **Email:** tu.email@ejemplo.com
+- **LinkedIn:** [Henrry Flores Zapata](https://www.linkedin.com/in/henrry-flores-zapata-018ba8151)
