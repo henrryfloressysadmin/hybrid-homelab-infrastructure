@@ -50,8 +50,8 @@ flowchart LR
 │   ├── 01-infraestructura-y-red-hyperv.md   # Auditoría de hardware, Hyper-V y red WinNAT
 │   ├── 02-migracion-vbox-a-hyperv.md        # Migración V2V (VDI → VHD → VHDX), AD DS y DHCP
 │   ├── 03-vpn-tailscale.md                  # VPN entre sedes y DNS dividido
-│   └── 04-ubuntu-union-dominio.md           # Linux en Active Directory y permisos
-│   └── 05-monitorizacion-y-alertas.md       # Prometheus, Grafana y alertas por correo
+│   ├── 04-ubuntu-union-dominio.md           # Linux en Active Directory y permisos
+│   ├── 05-monitorizacion-y-alertas.md       # Prometheus, Grafana y alertas por correo
 └── assets/                                  # Capturas y evidencias del despliegue
 ```
 
