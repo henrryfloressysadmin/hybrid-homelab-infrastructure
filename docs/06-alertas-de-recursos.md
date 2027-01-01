@@ -1,4 +1,4 @@
-# 06. Alertas de recursos: disco, memoria y CPU
+# 06. Alertas de recursos y contenedores
 
 ## 1. Objetivo
 
@@ -74,4 +74,62 @@ Get-Job | Remove-Job
 
 - `CLIENTE-W10` tiene el disco C: al 83 %, cerca del umbral.
 - En las gráficas de memoria aparecen huecos cortos en los dos equipos a la vez. La causa probable es la red wifi; no está confirmada.
-- Falta crear alertas sobre el estado de los contenedores.
+
+## 5. Contenedores
+
+### 5.1 cAdvisor
+
+Servicio añadido a `docker-compose.yml`, sin puertos publicados. Necesita `privileged: true`, que le da un acceso amplio al sistema anfitrión.
+
+```yaml
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.60.6
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+```
+
+Trabajo añadido a `prometheus.yml`:
+
+```yaml
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+```
+
+### 5.2 Regla `contenedor-caido`
+
+Carpeta `homelab`, grupo `contenedores` (cada minuto), pendiente 2 minutos, sin datos = Normal, contacto `correo-homelab`. Condición: mayor que 0.
+
+```promql
+group by (name) (present_over_time(container_last_seen{job="cadvisor",name!=""}[24h]))
+unless
+group by (name) (present_over_time(container_last_seen{job="cadvisor",name!=""}[2m]))
+```
+
+Devuelve los contenedores vistos en las últimas 24 horas que no aparecen en los últimos 2 minutos.
+
+### 5.3 Prueba
+
+Se detuvo `nginx_landing_page` con `docker stop`. La regla pasó a Firing y llegó el correo. Nginx Proxy Manager seguía mostrando **Online**, porque ese estado no comprueba que el destino responda, y `miweb.local` devolvía 502. Tras `docker start`, la web volvió a cargar.
+
+![Contenedor en Firing](../assets/06-contenedor-firing.png)
+![Correo de aviso](../assets/06-contenedor-correo.png)
+![Proxy Manager en Online](../assets/06-npm-online.png)
+![Error 502](../assets/06-miweb-502.png)
+![Web recuperada](../assets/06-miweb-recuperado.png)
+![Consulta tras la recuperación](../assets/06-contenedor-recuperado.png)
+
+### 5.4 Limitaciones
+
+- Un contenedor parado más de 24 horas sale de la consulta y la alerta se cierra.
+- Si se detienen Prometheus o Grafana, no hay aviso.
