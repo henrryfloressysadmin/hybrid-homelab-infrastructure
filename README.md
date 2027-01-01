@@ -52,6 +52,7 @@ flowchart LR
 │   ├── 03-vpn-tailscale.md                  # VPN entre sedes y DNS dividido
 │   ├── 04-ubuntu-union-dominio.md           # Linux en Active Directory y permisos
 │   ├── 05-monitorizacion-y-alertas.md       # Prometheus, Grafana y alertas por correo
+│   ├── 06-alertas-de-recursos.md            # Alertas de disco, memoria y CPU
 └── assets/                                  # Capturas y evidencias del despliegue
 ```
 
@@ -69,7 +70,8 @@ flowchart LR
 - [ ] Automatizar la configuración de Linux con Ansible.
 - [ ] Sincronizar Active Directory con Microsoft Entra ID.
 - [x] Alertas por correo cuando un equipo Windows deja de responder.
-- [ ] Configurar en Grafana alertas sobre el estado de contenedores y recursos.
+- [x] Alertas de disco, memoria y CPU en los equipos Windows.
+- [ ] Alertas sobre el estado de los contenedores.
 
 ## 📸 Evidencias
 
@@ -80,6 +82,7 @@ El proceso, con comandos y capturas, está documentado paso a paso:
 - [03. VPN entre sedes con Tailscale](docs/03-vpn-tailscale.md)
 - [04. Unión de Ubuntu a Active Directory](docs/04-ubuntu-union-dominio.md)
 - [05. Monitorización y alertas](docs/05-monitorizacion-y-alertas.md)
+- [06. Alertas de recursos](docs/06-alertas-de-recursos.md)
 
 ## 📫 Contacto
 
