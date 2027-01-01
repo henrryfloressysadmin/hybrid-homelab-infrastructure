@@ -19,7 +19,7 @@ Este repositorio documenta el diseño, la migración V2V y la administración de
 | Nodo | Hardware | Sistema / hipervisor | Rol y cargas de trabajo |
 |---|---|---|---|
 | **Nodo 01**<br>Cómputo y AD | Lenovo ThinkPad L14 Gen 3<br>Intel Core i5-1245U<br>32 GB DDR4<br>SSD NVMe 512 GB | Windows 11 Pro + Hyper-V | **SRV-AD01** (Windows Server 2022): controlador de dominio (`ad.lab.test`), DNS y DHCP<br>**CLIENTE-W10** (Windows 10 Pro): cliente del dominio para pruebas de GPO y red<br>**Métricas:** windows_exporter en ambas VM |
-| **Nodo 02**<br>Sede remota | Portátil HP<br>Intel Core i3-7100U<br>12 GB DDR4<br>HDD SATA 1 TB | Windows 11 + VirtualBox<br>VM Ubuntu Server | **Docker:** Portainer, Nginx Proxy Manager, Nginx y Grafana<br>**Monitorización:** Prometheus, Node Exporter y Alertas de Grafana por Correo<br>**Identidad:** unido a `ad.lab.test` |
+| **Nodo 02**<br>Sede remota | Portátil HP<br>Intel Core i3-7100U<br>12 GB DDR4<br>HDD SATA 1 TB | Windows 11 + VirtualBox<br>VM Ubuntu Server | **Docker:** Portainer, Nginx Proxy Manager, Nginx y Grafana<br>**Monitorización:** Prometheus, Node Exporter,cAdvisor y Alertas de Grafana por Correo<br>**Identidad:** unido a `ad.lab.test` |
 
 ## 🌐 Topología de red y servicios
 
@@ -70,8 +70,8 @@ flowchart LR
 - [ ] Automatizar la configuración de Linux con Ansible.
 - [ ] Sincronizar Active Directory con Microsoft Entra ID.
 - [x] Alertas por correo cuando un equipo Windows deja de responder.
-- [x] Alertas de disco, memoria y CPU en los equipos Windows.
-- [ ] Alertas sobre el estado de los contenedores.
+- [x] Alertas de disco, memoria y CPU en los equipos Windows
+- [x] Alertas sobre contenedores detenidos (cAdvisor).
 
 ## 📸 Evidencias
 
