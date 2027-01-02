@@ -105,7 +105,13 @@ Trabajo añadido a `prometheus.yml`:
     static_configs:
       - targets: ['cadvisor:8080']
 ```
+Comprobación en Grafana Explore:
 
+```promql
+count by (name) (container_last_seen{job="cadvisor",name!=""})
+```
+
+Devolvió los siete contenedores, cada uno con valor 1: `cadvisor`, `grafana_dashboard`, `nginx_landing_page`, `nginx_proxy_manager`, `node_exporter`, `portainer_management` y `prometheus_db`.
 ### 5.2 Regla `contenedor-caido`
 
 Carpeta `homelab`, grupo `contenedores` (cada minuto), pendiente 2 minutos, sin datos = Normal, contacto `correo-homelab`. Condición: mayor que 0.
